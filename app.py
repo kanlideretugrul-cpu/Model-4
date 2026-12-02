@@ -12,7 +12,7 @@ from building_ui import record_element, show_building
 import project_storage as storage
 from dashboard_ui import apply_theme, page_intro, result_card, grade_chart, step_label, accuracy_chart
 
-st.set_page_config(page_title='CE491 DamageAI | Model 4', page_icon='🏗️', layout='wide')
+st.set_page_config(page_title='C491 / Hasar tespiti', page_icon='🏗️', layout='wide')
 apply_theme()
 NAMES={**{c:f'{c} sınıfı' for c in LABELS[:-1]},'O':'O — Hasarsız (görsel tahmin)',REJECT:'Değerlendirilemez'}
 EXT={'.jpg','.jpeg','.png','.bmp','.webp','.tiff','.tif'}
@@ -161,10 +161,55 @@ def show_cracks(c):
     if c['otomatik_aday_mm'] is None:st.info('Otomatik genişlik sınıf kontrolüne uygun bulunmadı: ölçek, çözünürlük, maske veya örnek sayısı yetersiz olabilir.')
     else:st.caption('Maksimum maske genişliği deneysel adaydır; sıva çatlağı, birleşimler veya maske hataları sonucu büyütebilir. Fiziksel ölçümle doğrulanmalıdır.')
 
-st.sidebar.markdown('''<div class="ce-brand"><span>CE491 / GTÜ</span><strong>DamageAI</strong><small>MODEL 04 · RESEARCH PROTOTYPE</small></div>''',unsafe_allow_html=True)
+st.sidebar.markdown('''<div class="ce-brand"><strong style="font-size:1.42rem;letter-spacing:-.025em;line-height:1.25">C491 / Hasar tespiti</strong><small>MODEL 04 · ARAŞTIRMA PROTOTİPİ</small></div>''',unsafe_allow_html=True)
 st.sidebar.caption('Deprem sonrası hasar değerlendirme')
 DEPOT_READY=storage.gate()
-page=st.sidebar.radio('İşlem seç',['1. Eleman hasar sınıfı','2. Doğruluk oranı','3. Bina hasar sınıfı'])
+# Sidebar navigation: native buttons, with session-persistent selection.
+st.markdown("""<style>
+[data-testid="stSidebar"] [data-testid="stButton"] button {
+    width:100%; min-height:2.55rem; padding:.55rem .8rem;
+    justify-content:flex-start; text-align:left;
+    border:1px solid transparent; border-radius:7px;
+    background:transparent; color:#e6edf6; box-shadow:none;
+}
+[data-testid="stSidebar"] [data-testid="stButton"] button p {
+    color:#e6edf6; font-weight:500; text-align:left; margin:0;
+}
+[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
+    background:#263e55; border-color:#405b75; color:white;
+}
+[data-testid="stSidebar"] [data-testid="stButton"] button[kind="primary"],
+[data-testid="stSidebar"] [data-testid="stButton"] button[data-testid="stBaseButton-primary"] {
+    background:#36536e; border-color:#456783; color:white;
+}
+[data-testid="stSidebar"] [data-testid="stButton"] button[kind="primary"] p,
+[data-testid="stSidebar"] [data-testid="stButton"] button[data-testid="stBaseButton-primary"] p {
+    font-weight:650; color:white;
+}
+[data-testid="stSidebar"] [data-testid="stButton"] button:focus-visible {
+    outline:2px solid #8dc8fa; outline-offset:2px;
+}
+</style>""",unsafe_allow_html=True)
+MENU_PAGES = {
+    "1": ("Eleman hasarı", "1. Eleman hasar sınıfı"),
+    "2": ("Doğruluk oranı", "2. Doğruluk oranı"),
+    "3": ("Bina hasarı", "3. Bina hasar sınıfı"),
+}
+if st.session_state.get("ce491_nav_page") not in MENU_PAGES:
+    st.session_state["ce491_nav_page"] = "1"
+
+def select_nav_page(key):
+    st.session_state["ce491_nav_page"] = key
+
+st.sidebar.markdown("**İşlem seç**")
+for nav_key, (nav_label, _) in MENU_PAGES.items():
+    st.sidebar.button(
+        nav_label, key=f"ce491_nav_{nav_key}",
+        type="primary" if st.session_state["ce491_nav_page"] == nav_key else "secondary",
+        use_container_width=True,
+        on_click=select_nav_page, args=(nav_key,)
+    )
+page = MENU_PAGES[st.session_state["ce491_nav_page"]][1]
 st.sidebar.divider()
 st.sidebar.markdown('**SİSTEM**')
 st.sidebar.caption('Ortak depo: '+('Yapılandırıldı' if DEPOT_READY else 'Kapalı'))
