@@ -250,11 +250,13 @@ def show_model3(data, base, key):
             "yolo_hata": str(e)
         }
 
-    st.image(
-        annotated,
-        caption="YOLO tarafından tespit edilen bölgeler",
-        width=320
-    )
+    original_col, detection_col = st.columns(2)
+    with original_col:
+        with Image.open(io.BytesIO(data)) as original:
+            st.image(ImageOps.exif_transpose(original).convert("RGB"),
+                     caption="Orijinal görüntü", width=320)
+    with detection_col:
+        st.image(annotated, caption="YOLO hasar adayları", width=320)
 
     if detections:
 
