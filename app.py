@@ -10,7 +10,7 @@ from crack_engine import CrackEngine, reference_scale, auto_grade
 from yolo_engine import show_model3, evaluate_model3
 from building_ui import record_element, show_building
 import project_storage as storage
-from dashboard_ui import apply_theme, page_intro, result_card, grade_chart, step_label, accuracy_chart
+from dashboard_ui import apply_theme, page_intro, result_card, grade_chart, step_label, accuracy_chart, grade_legend, confusion_heatmap
 
 st.set_page_config(page_title='C491 / Hasar tespiti', page_icon='🏗️', layout='wide')
 apply_theme()
@@ -86,7 +86,10 @@ def result_table(rows):
         if len(valid):
             st.write('Başarılı işlem gören örnek sayısı:',len(valid))
             st.write('Macro F1 (işlenen örnekler):',percent(f1_score(valid.gercek,valid.model3_tahmin,labels=['O','A','B','C','D'],average='macro',zero_division=0)))
-            st.dataframe(pd.DataFrame(confusion_matrix(valid.gercek,valid.model3_tahmin,labels=LABELS),index=LABELS,columns=LABELS))
+            matrix=pd.DataFrame(confusion_matrix(valid.gercek,valid.model3_tahmin,labels=LABELS),index=LABELS,columns=LABELS)
+            st.markdown("**Confusion Matrix — sınıflandırma matrisi**")
+            confusion_heatmap(matrix)
+            st.dataframe(matrix)
         st.dataframe(d.drop(columns='image_hash'),hide_index=True)
     st.download_button('Test sonuçlarını indir (CSV)',csv_bytes(d),'CE491_Model3_test.csv','text/csv',key='download_results')
 
@@ -191,9 +194,9 @@ st.markdown("""<style>
 }
 </style>""",unsafe_allow_html=True)
 MENU_PAGES = {
-    "1": ("Eleman hasarı", "1. Eleman hasar sınıfı"),
-    "2": ("Doğruluk oranı", "2. Doğruluk oranı"),
-    "3": ("Bina hasarı", "3. Bina hasar sınıfı"),
+    "1": ("▣  Eleman hasarı", "1. Eleman hasar sınıfı"),
+    "2": ("▥  Doğruluk oranı", "2. Doğruluk oranı"),
+    "3": ("▤  Bina hasarı", "3. Bina hasar sınıfı"),
 }
 if st.session_state.get("ce491_nav_page") not in MENU_PAGES:
     st.session_state["ce491_nav_page"] = "1"
@@ -284,6 +287,11 @@ if page.startswith('1'):
             grade=extra.get('model3_onayli_tahmin',final)
             with headline.container():
                 result_card('Model 3A · araştırma tahmini', NAMES.get(grade,str(grade)), grade, 'Görüntü ve doğrulanmış girdiler üzerinden hesaplanmıştır.')
+            grade_legend()
+            ca,cb,cc=st.columns(3)
+            ca.metric("Görsel sınıflandırma",NAMES.get(base['ham_tahmin'],str(base['ham_tahmin'])))
+            cb.metric("Model 1B",NAMES.get(base['uygulama_tahmini'],str(base['uygulama_tahmini'])))
+            cc.metric("Manuel çatlak genişliği",f"{base['catlak_genisligi_mm']:g} mm" if base['catlak_genisligi_mm'] is not None else "Girilmedi")
             if extra.get('yolo_hata') or err:st.warning('Bir analiz modülü başarısız; sonuç eksik modüllerle üretildi.')
             st.caption('Otomatik YOLO adayı detaylarda; doğrulanmamış tespit nihai onaylı tahmini yükseltmez.')
             export={'foto_id':img.name,**base,**{k:v for k,v in (c or {}).items() if not k.startswith('_')},'model2_tahmin':final,'otomatik_tahmin':ag,'catlak_modulu_hata':err}
