@@ -176,17 +176,28 @@ if page.startswith('1'):
         st.session_state['single_id']=st.session_state.get('single_id',0)+1;st.session_state.pop('single_result',None);st.rerun()
     sid=st.session_state.get('single_id',0)
     step_label('01','Görüntü ve ölçüm')
-    source=st.radio('Fotoğraf kaynağı',['Dosya seç','Fotoğraf çek'],horizontal=True,key=f'source_{sid}')
-    img=st.file_uploader('Eleman fotoğrafı',type=['jpg','jpeg','png','webp','bmp','tiff','tif'],key=f'photo_{sid}') if source=='Dosya seç' else st.camera_input('Fotoğraf çek',key=f'camera_{sid}')
-    if img:
-        try:read_image(img.getvalue());st.image(ImageOps.exif_transpose(Image.open(io.BytesIO(img.getvalue()))),caption=img.name,width=320)
-        except Exception as e:st.error(str(e))
-    w=width_widget(f'width_{sid}')
-    manual=st.checkbox('Varsa girilen manuel ölçüm deprem kaynaklı taşıyıcı beton çatlağına aittir.',key=f'manual_{sid}')
-    with st.expander('İsteğe bağlı ölçek ve otomatik çatlak ölçümü'):
-        mm,px=reference_widgets(f'ref_{sid}')
-        st.caption('Fotoğraftaki bilinen uzunluk ve piksel mesafesi aynı çatlak düzleminde olmalıdır. Ölçek yoksa iki alanı boş bırak.')
-        scale_ok=st.checkbox('Referans çatlakla aynı düzlemde, perspektif etkisi giderilmiş ve ölçek doğrulanmış.',key=f'scale_{sid}')
+    photo_col,measure_col=st.columns([1,1])
+    with photo_col:
+        with st.container(border=True):
+            st.markdown('**Eleman fotoğrafı**')
+            source=st.radio('Fotoğraf kaynağı',['Dosya seç','Fotoğraf çek'],horizontal=True,key=f'source_{sid}')
+            img=st.file_uploader('Eleman fotoğrafı',type=['jpg','jpeg','png','webp','bmp','tiff','tif'],key=f'photo_{sid}') if source=='Dosya seç' else st.camera_input('Fotoğraf çek',key=f'camera_{sid}')
+            if img:
+                try:
+                    read_image(img.getvalue())
+                    st.image(ImageOps.exif_transpose(Image.open(io.BytesIO(img.getvalue()))),caption=img.name,width=320)
+                except Exception as e:st.error(str(e))
+            else:st.caption('Kolon, kiriş, perde veya merdiven görüntüsü ekle.')
+    with measure_col:
+        with st.container(border=True):
+            st.markdown('**Mühendislik girdileri**')
+            w=width_widget(f'width_{sid}')
+            manual=st.checkbox('Varsa girilen manuel ölçüm deprem kaynaklı taşıyıcı beton çatlağına aittir.',key=f'manual_{sid}')
+            with st.expander('İsteğe bağlı ölçek ve otomatik çatlak ölçümü'):
+                mm,px=reference_widgets(f'ref_{sid}')
+                st.caption('Fotoğraftaki bilinen uzunluk ve piksel mesafesi aynı çatlak düzleminde olmalıdır. Ölçek yoksa iki alanı boş bırak.')
+                scale_ok=st.checkbox('Referans çatlakla aynı düzlemde, perspektif etkisi giderilmiş ve ölçek doğrulanmış.',key=f'scale_{sid}')
+            st.caption('Fiziksel ölçümler isteğe bağlıdır. Ölçek yoksa mm cinsinden otomatik ölçüm yapılmaz.')
     settings=(w,manual,mm,px,scale_ok)
     if st.button('Hasarı analiz et',type='primary',disabled=img is None):
         try:
