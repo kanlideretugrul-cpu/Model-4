@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 from building_rules import category, exterior, interior, aggregate, GRADES, TYPES
 import project_storage as db
-from dashboard_ui import result_card, step_label, grade_chart, decision_path
+from dashboard_ui import result_card, step_label, grade_chart, decision_path, floor_overview
 
 def building_select(key):
     buildings=db.get_rows("ce491_buildings_v4")
@@ -109,6 +109,7 @@ def show_building():
                 b.metric("C sınıfı",int(counts["C"]))
                 c.metric("D sınıfı",int(counts["D"]))
                 grade_chart(counts)
+                floor_overview(df,"view_floor_"+bid)
                 st.dataframe(df[["floor","element_code","element_type","confirmed_grade"]].rename(columns={"floor":"Kat","element_code":"Eleman kodu","element_type":"Eleman tipi","confirmed_grade":"Doğrulanmış sınıf"}),hide_index=True)
                 with st.expander("Kat ve eleman türüne göre ayrıntılar"):
                     st.dataframe(pd.crosstab([df.floor,df.element_type],df.confirmed_grade).reindex(columns=GRADES,fill_value=0))
